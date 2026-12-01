@@ -46,8 +46,11 @@ int main(void)
     if (array == NULL) return 11;
     memset(array, 0x31, 128);
     volatile size_t impossible_count = SIZE_MAX;
+    /* Keep this call observable under compilers that treat reallocarray as
+     * an allocation builtin and assume its size arguments never overflow. */
+    void *(*volatile call_reallocarray)(void *, size_t, size_t) = reallocarray;
     errno = 0;
-    if (reallocarray(array, impossible_count, 2) != NULL || errno != ENOMEM ||
+    if (call_reallocarray(array, impossible_count, 2) != NULL || errno != ENOMEM ||
         array[0] != 0x31) return 12;
     free(array);
     return 0;

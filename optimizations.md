@@ -181,8 +181,12 @@ from the recorded run as machine conditions change.
 
 ## Current architecture and execution paths
 
-`src/core.c` owns the allocation policy; `src/preload.c` exports conventional
-libc names and forwards to `hm_*`. The static library does not interpose libc.
+The implementation now separates the allocation policy in `src/core.c` from
+arena, class, chunk, direct-map, OS, accounting, and checker helpers. See
+`docs/architecture.md` for current file ownership. `src/preload.c` exports
+conventional libc names and forwards to `hm_*`; the static library does not
+interpose libc. The benchmark and optimization record below predates this
+source-file split.
 Each thread receives one of eight arenas round-robin. An arena mutex protects
 its chunk registry, 64 doubly linked free lists and nonempty bitmap, direct-map
 registry and 1,024 hash heads, and local statistics. Global live/mapped totals
@@ -406,10 +410,10 @@ unavailable and is absent from the table.
 The raw data are `benchmarks/results/research_baseline_single.csv`,
 `research_baseline_threads.csv`, `research_baseline_direct_resize.csv`,
 `research_final_direct_resize.csv`, `research_final_threads.csv`, and
-`research_regression_followup.csv` in that directory. The source difference
-between the exact saved original and final `src/core.c` is
+`research_regression_followup.csv` in that directory. The historical source
+difference between the exact saved original and final pre-split `src/core.c` is
 `benchmarks/results/research_direct_resize.patch`. To reconstruct the
-pre-optimization implementation in a **separate copy** of this dirty tree,
+pre-optimization implementation in a **separate checkout of commit 3258efd**,
 apply that patch in reverse there; never apply it to a workspace containing
 new user changes. For example, from the separate copy's root:
 
@@ -693,7 +697,7 @@ python3 scripts/bench-threads.py \
 ```
 
 The paths name the two saved build directories from this investigation. To
-rebuild the previous version later, use a separate tree with
+rebuild the previous version later, use a separate checkout of commit 3258efd with
 `lookup_change.patch` applied in reverse. The benchmarks are the same as the
 previous section, so their remaining limitations (no cache counters or lock
 wait timings, scheduling variability, synthetic workload mix) still apply.

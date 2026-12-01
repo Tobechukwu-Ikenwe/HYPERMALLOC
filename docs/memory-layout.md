@@ -1,4 +1,4 @@
-# Memory layout (core implementation at `src/core.c`)
+# Memory layout
 
 Reproduce the checks in this document with:
 
@@ -9,7 +9,7 @@ ctest --test-dir /tmp/hm-layout --output-on-failure
 ```
 
 The allocator assumes an ordinary 64-bit ABI where the `Block` and `Chunk`
-structures in `src/core.c` occupy 16 and 32 bytes respectively. Every returned
+structures in `src/internal.h` occupy 16 and 32 bytes respectively. Every returned
 payload begins at a 16-byte boundary. `test_core` checks this for sizes 1–4096
 and for requested alignments up to 64 KiB.
 

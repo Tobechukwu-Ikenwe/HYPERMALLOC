@@ -2,21 +2,21 @@
  * Standard allocation names for LD_PRELOAD
  * ========================================
  *
- * core.c implements the allocator under hm_* names. This file is the adapter
+ * The src/ allocator files implement the hm_* API. This file is the adapter
  * for an existing Linux program that calls malloc/free and cannot be changed
- * to call hm_malloc/hm_free. The shared target combines core.c + preload.c;
- * the static target contains only core.c, so linking it does not replace the
- * program's ordinary malloc symbol.
+ * to call hm_malloc/hm_free. The shared target includes this file and the
+ * allocator sources. The static target omits this file, so linking it does
+ * not replace the program's ordinary malloc symbol.
  *
  * With LD_PRELOAD=.../libhypermalloc_preload.so, the dynamic linker loads this
  * shared library before the program's usual libraries. Its exported malloc,
  * free, and related names are then chosen for matching dynamically linked
  * calls. For example:
  *
- *   program malloc(80) -> this file's malloc(80) -> core.c's hm_malloc(80)
- *   program free(p)    -> this file's free(p)    -> core.c's hm_free(p)
+ *   program malloc(80) -> this file's malloc(80) -> hm_malloc(80)
+ *   program free(p)    -> this file's free(p)    -> hm_free(p)
  *
- * No block splitting, mapping, or free-list logic lives here; core.c owns it.
+ * No block splitting, mapping, or free-list logic lives here.
  * These functions translate standard API names and edge-case rules to hm_*.
  * A pointer allocated through this adapter must be freed through the same
  * allocator. C syntax: "void *" is a generic pointer, size_t is a byte count,
@@ -84,7 +84,7 @@ void *memalign(size_t alignment, size_t size)
 }
 
 /* valloc requests an address aligned to this machine's memory page size.
- * getpagesize() supplies that boundary; core.c provides the storage. */
+ * getpagesize() supplies that boundary; the allocator provides the storage. */
 void *valloc(size_t size)
 {
     return hm_memalign((size_t)getpagesize(), size);

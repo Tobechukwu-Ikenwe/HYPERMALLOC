@@ -1,5 +1,12 @@
 # Developing HyperMalloc
 
+See [api.md](api.md) for public contracts and [benchmarks.md](benchmarks.md)
+for workload methodology.
+
+See [architecture.md](architecture.md) for source ownership and private lock
+contracts. The public API is in `include/hypermalloc.h`; only
+`src/preload.c` exports conventional allocation names.
+
 Configure and run the four supported test builds with `scripts/check.sh
 release`, `scripts/check.sh debug`, `scripts/check.sh asan`, and
 `scripts/check.sh tsan`. ASan disables leak detection in this environment

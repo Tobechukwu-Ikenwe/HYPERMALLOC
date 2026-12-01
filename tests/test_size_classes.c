@@ -1,6 +1,6 @@
-/* Compile the implementation into this test translation unit so its private
- * size-class function can be checked without exporting a testing-only API. */
-#include "../src/core.c"
+/* Exercise the private class boundary function without exporting it from the
+ * preload library or compiling the entire allocator into this test. */
+#include "../src/internal.h"
 
 #include <stdio.h>
 

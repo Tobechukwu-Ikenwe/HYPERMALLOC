@@ -1,5 +1,8 @@
 # Design decisions
 
+These choices describe the current implementation. Performance evidence and
+the history of measured changes are in [optimizations.md](../optimizations.md).
+
 ## `mmap` chunks and direct maps
 
 The allocator uses anonymous `mmap` for both 256 KiB ordinary chunks and

@@ -46,12 +46,21 @@ function(hm_enable_warnings target)
         -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endfunction()
 
-# HyperMalloc library.
-add_library(hypermalloc STATIC
+# The static API and preload adapter use the same allocator implementation.
+set(HM_CORE_SOURCES
     src/core.c
+    src/arena.c
+    src/owner.c
+    src/classes.c
+    src/chunk.c
+    src/direct.c
+    src/os_linux.c
+    src/stats.c
+    src/checker.c
 )
+add_library(hypermalloc STATIC ${HM_CORE_SOURCES})
 
-add_library(hypermalloc_preload SHARED src/core.c src/preload.c)
+add_library(hypermalloc_preload SHARED ${HM_CORE_SOURCES} src/preload.c)
 set_target_properties(hypermalloc_preload PROPERTIES OUTPUT_NAME hypermalloc_preload)
 set_target_properties(hypermalloc_preload PROPERTIES
     VERSION ${PROJECT_VERSION}
@@ -122,6 +131,18 @@ add_executable(bench_workloads benchmarks/bench_workloads.c)
 target_link_libraries(bench_workloads PRIVATE hypermalloc)
 hm_enable_warnings(bench_workloads)
 
+add_custom_target(hm_benchmarks DEPENDS
+    bench_compare bench_threads bench_direct_resize bench_workloads)
+
+# The standard-name example remains linked to libc so LD_PRELOAD demonstrates
+# interposition without modifying its source or link dependencies.
+add_executable(hm_preload_demo examples/demo.c)
+hm_enable_warnings(hm_preload_demo)
+add_executable(hm_direct_demo examples/direct_demo.c)
+target_link_libraries(hm_direct_demo PRIVATE hypermalloc)
+hm_enable_warnings(hm_direct_demo)
+add_custom_target(hm_examples DEPENDS hm_preload_demo hm_direct_demo)
+
 add_executable(test_realloc_shrink tests/test_realloc_shrink.c)
 target_link_libraries(test_realloc_shrink PRIVATE hypermalloc)
 add_test(NAME realloc_shrink COMMAND test_realloc_shrink)
@@ -157,13 +178,7 @@ target_link_libraries(test_invalid PRIVATE hypermalloc)
 add_test(NAME invalid COMMAND test_invalid)
 
 add_executable(test_size_classes tests/test_size_classes.c)
-target_include_directories(test_size_classes PRIVATE include)
-target_compile_definitions(test_size_classes PRIVATE
-    HM_DEBUG=$<BOOL:${HM_DEBUG}>
-    HM_STATS=$<BOOL:${HM_STATS}>
-    HM_ACTIVE_ARENAS=${HM_ARENAS}
-)
-target_link_libraries(test_size_classes PRIVATE Threads::Threads)
+target_link_libraries(test_size_classes PRIVATE hypermalloc)
 add_test(NAME size_classes COMMAND test_size_classes)
 
 add_executable(fuzz_ops tests/fuzz_ops.c)
@@ -194,4 +209,12 @@ if(HM_LIBFUZZER)
     target_link_libraries(fuzz_ops_libfuzzer PRIVATE hypermalloc)
     target_compile_options(fuzz_ops_libfuzzer PRIVATE -fsanitize=fuzzer)
     target_link_options(fuzz_ops_libfuzzer PRIVATE -fsanitize=fuzzer)
+endif()
+
+add_custom_target(hm_tests DEPENDS
+    test_realloc_shrink test_direct_shrink test_core test_checker
+    test_threads test_fork test_trim test_invalid test_size_classes
+    fuzz_ops test_preload)
+if(TARGET test_preload_fork)
+    add_dependencies(hm_tests test_preload_fork)
 endif()
